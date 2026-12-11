@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: devices
+  namespace: gitops33
+  labels:
+    app: devices
+    org.bstu.course: RSIOT
+    org.bstu.student.id: "230271"
+    org.bstu.variant: "33"
+    org.bstu.student.slug: 230271-v33
+spec:
+  type: ClusterIP
+  selector:
+    app: devices
+  ports:
+    - name: http
+      port: 8113
+      targetPort: 8113

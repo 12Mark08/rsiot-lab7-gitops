@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devices
+  namespace: gitops33
+  labels:
+    app: devices
+    org.bstu.course: RSIOT
+    org.bstu.student.id: "230271"
+    org.bstu.variant: "33"
+    org.bstu.student.slug: 230271-v33
+  annotations:
+    org.bstu.student.slug: 230271-v33
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: devices
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: devices
+        org.bstu.course: RSIOT
+        org.bstu.student.id: "230271"
+        org.bstu.variant: "33"
+        org.bstu.student.slug: 230271-v33
+      annotations:
+        org.bstu.student.slug: 230271-v33
+    spec:
+      containers:
+        - name: devices
+          # Тег ставит конвейер CI (github.sha коммита); бамп — коммит бота в этот файл.
+          image: ghcr.io/12mark08/devices:placeholder
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8113
+          env:
+            - name: STU_ID
+              value: "230271"
+            - name: STU_VARIANT
+              value: "33"
+            - name: PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: devices-config
+                  key: PORT
+            - name: ALERT_THRESHOLD_C
+              valueFrom:
+                configMapKeyRef:
+                  name: devices-config
+                  key: ALERT_THRESHOLD_C
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8113
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8113
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

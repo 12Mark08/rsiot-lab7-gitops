@@ -1,0 +1,65 @@
+name: gitops-ci
+on:
+  push:
+    branches: [main]
+    # Коммит бота трогает только infra/, поэтому конвейер не зацикливается.
+    paths: ['app/**']
+
+permissions:
+  contents: write   # коммит бампа тега в infra/deployment.yaml
+  packages: write   # push образа в GHCR
+
+jobs:
+  build-push-bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # Тесты: поднимаем сервис как в проде и проверяем пробы и корень.
+      - name: Test app (smoke over HTTP)
+        working-directory: app
+        run: |
+          npm ci
+          PORT=8113 node src/server.js > /tmp/app.log 2>&1 &
+          echo $! > /tmp/app.pid
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8113/health/live && break || sleep 1
+          done
+          curl -fsS http://127.0.0.1:8113/health/ready
+          curl -fsS http://127.0.0.1:8113/ | tee /tmp/root.json
+          grep -q '"service":"devices"' /tmp/root.json
+          kill "$(cat /tmp/app.pid)"
+          cat /tmp/app.log
+
+      - name: Login GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Образ неизменяем: тег = SHA коммита кода (github.sha), а не latest.
+      - name: Build and push image
+        run: |
+          IMAGE="ghcr.io/12mark08/devices:${{ github.sha }}"
+          docker build --build-arg APP_VERSION=0.1.0 -t "$IMAGE" app
+          docker push "$IMAGE"
+
+      # Финальный шаг: бамп тега в манифесте коммитом бота (GitOps: Argo CD сам подхватит).
+      - name: Bump image tag in infra (bot commit)
+        run: |
+          IMAGE="ghcr.io/12mark08/devices:${{ github.sha }}"
+          sed -i "s|image: ghcr.io/12mark08/devices:[^ ]*|image: ${IMAGE}|" infra/deployment.yaml
+          grep -n "image:" infra/deployment.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add infra/deployment.yaml
+          git commit -m "chore: bump devices image to ${{ github.sha }}"
+          git push
