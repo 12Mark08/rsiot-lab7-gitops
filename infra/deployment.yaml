@@ -35,7 +35,7 @@ spec:
       containers:
         - name: devices
           # Тег ставит конвейер CI (github.sha коммита); бамп — коммит бота в этот файл.
-          image: ghcr.io/12mark08/devices:475ad3fc7e5daebefa1873068246d8383a2dc4c8
+          image: ghcr.io/12mark08/devices:de71c99c3b72abaed7b99686cba5d00bc558715b
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8113
