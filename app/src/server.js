@@ -6,7 +6,7 @@ const STU_VARIANT = process.env.STU_VARIANT ?? '33';
 // RELEASE меняется в коммите полного пути: v1 -> v2, сервис в кластере показывает новую версию без kubectl.
 // (комментарий добавлен после первого запуска CI: готовность ждали циклом, а не одним запросом)
 // (сборка в CI стала мультиархитектурной после ErrImagePull на ARM-ноде kind)
-const RELEASE = 'v1';
+const RELEASE = 'v2';
 const APP_VERSION = process.env.APP_VERSION ?? '0.1.0';
 const alertThresholdC = process.env.ALERT_THRESHOLD_C ?? 'unset';
 
