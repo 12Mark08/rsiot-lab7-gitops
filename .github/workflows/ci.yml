@@ -32,7 +32,10 @@ jobs:
           for i in $(seq 1 20); do
             curl -fsS http://127.0.0.1:8113/health/live && break || sleep 1
           done
-          curl -fsS http://127.0.0.1:8113/health/ready
+          # readiness: первые 2 секунды сервер ещё прогревается и отвечает 503 — ждём успеха.
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8113/health/ready && break || sleep 1
+          done
           curl -fsS http://127.0.0.1:8113/ | tee /tmp/root.json
           grep -q '"service":"devices"' /tmp/root.json
           kill "$(cat /tmp/app.pid)"
