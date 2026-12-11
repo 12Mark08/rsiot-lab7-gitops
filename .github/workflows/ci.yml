@@ -49,11 +49,19 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Образ неизменяем: тег = SHA коммита кода (github.sha), а не latest.
-      - name: Build and push image
-        run: |
-          IMAGE="ghcr.io/12mark08/devices:${{ github.sha }}"
-          docker build --build-arg APP_VERSION=0.1.0 -t "$IMAGE" app
-          docker push "$IMAGE"
+      # Платформы amd64+arm64: локальный kind на macOS (ARM) иначе не тянет amd64-образ.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image (multi-arch)
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/12mark08/devices:${{ github.sha }}
+          build-args: |
+            APP_VERSION=0.1.0
 
       # Финальный шаг: бамп тега в манифесте коммитом бота (GitOps: Argo CD сам подхватит).
       - name: Bump image tag in infra (bot commit)
